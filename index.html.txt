@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>动态圣诞树</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #0a2e36;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            color: white;
+            overflow-x: hidden;
+        }
+        .container {
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+        h1 {
+            color: #ffdd59;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px rgba(255, 221, 89, 0.7);
+        }
+        /* 圣诞树主体样式 */
+        #christmasTree {
+            width: 0;
+            height: 0;
+            margin: 40px auto;
+            position: relative;
+            animation: rotation 15s infinite linear;
+        }
+        /* 树枝层（三角形） */
+        .layer {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            border-left: 50px solid transparent;
+            border-right: 50px solid transparent;
+            border-bottom: 80px solid #2ecc71;
+        }
+        .layer1 { top: 100px; border-bottom-color: #27ae60; width: 180px; }
+        .layer2 { top: 70px; border-bottom-color: #2ecc71; width: 140px; }
+        .layer3 { top: 40px; border-bottom-color: #27ae60; width: 100px; }
+        /* 树干 */
+        .trunk {
+            position: absolute;
+            top: 180px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 50px;
+            background-color: #8b4513;
+            border-radius: 5px;
+        }
+        /* 树顶星星 */
+        .star {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: gold;
+            font-size: 40px;
+            text-shadow: 0 0 20px yellow;
+            animation: blink 1.5s infinite alternate;
+        }
+        /* 彩灯 */
+        .light {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: lightBlink 2s infinite alternate;
+        }
+        /* 雪花 */
+        .snowflake {
+            position: absolute;
+            top: -10px;
+            color: white;
+            font-size: 20px;
+            user-select: none;
+            pointer-events: none;
+            opacity: 0.8;
+        }
+        /* 控制面板 */
+        .controls {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 15px;
+            margin-top: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            backdrop-filter: blur(5px);
+        }
+        button, select {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 50px;
+            background: #3498db;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        button:hover, select:hover {
+            background: #2980b9;
+            transform: scale(1.05);
+        }
+        #musicToggle { background: #9b59b6; }
+        #musicToggle:hover { background: #8e44ad; }
+        /* 动画定义 */
+        @keyframes rotation {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(359deg); }
+        }
+        @keyframes blink {
+            from { opacity: 0.5; transform: translateX(-50%) scale(0.9); }
+            to { opacity: 1; transform: translateX(-50%) scale(1.1); }
+        }
+        @keyframes lightBlink {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎄 圣诞快乐！🎄</h1>
+        
+        <div id="christmasTree">
+            <!-- 树顶星星 -->
+            <div class="star">★</div>
+            <!-- 三层树枝 -->
+            <div class="layer layer1"></div>
+            <div class="layer layer2"></div>
+            <div class="layer layer3"></div>
+            <!-- 树干 -->
+            <div class="trunk"></div>
+            <!-- 彩灯和雪花由JavaScript动态生成 -->
+        </div>
+
+        <p>这是一棵为你而生的动态圣诞树！</p >
+
+        <div class="controls">
+            <button id="speedUp">加速旋转</button>
+            <button id="speedDown">减速旋转</button>
+            <button id="musicToggle">🎵 播放/暂停音乐</button>
+            <select id="snowControl">
+                <option value="more">增加雪花</option>
+                <option value="less">减少雪花</option>
+                <option value="none">关闭雪花</option>
+            </select>
+        </div>
+
+        <audio id="bgMusic" loop>
+            <source src="https://assets.mixkit.co/music/preview/mixkit-jingle-bells-311.mp3" type="audio/mpeg">
+            你的浏览器不支持音频元素。
+        </audio>
+    </div>
+
+    <script>
+        // 获取圣诞树容器
+        const tree = document.getElementById('christmasTree');
+        const colors = ['#ff3838', '#32ff7e', '#18dcff', '#ffaf40', '#ff9ff3', '#f9ca24'];
+        
+        // 1. 创建随机彩灯
+        function createLights() {
+            // 在每一层树枝上创建彩灯
+            const layers = ['.layer1', '.layer2', '.layer3'];
+            layers.forEach(layerClass => {
+                const layer = document.querySelector(layerClass);
+                const layerRect = layer.getBoundingClientRect();
+                
+                for(let i = 0; i < 8; i++) {
+                    const light = document.createElement('div');
+                    light.className = 'light';
+                    
+                    // 随机位置（在三角形区域内）
+                    const x = (Math.random() - 0.5) * layerRect.width;
+                    const y = Math.random() * 60;
+                    
+                    light.style.left = `calc(50% + ${x}px)`;
+                    light.style.top = `${layerRect.top - tree.getBoundingClientRect().top + y}px`;
+                    light.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    light.style.animationDelay = `${Math.random() * 2}s`;
+                    
+                    tree.appendChild(light);
+                }
+            });
+        }
+        
+        // 2. 创建飘雪效果
+        let snowflakes = [];
+        function createSnowflakes(count) {
+            // 移除现有雪花
+            snowflakes.forEach(flake => flake.remove());
+            snowflakes = [];
+            
+            if(count === 0) return;
+            
+            for(let i = 0; i < count; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.innerHTML = '❄';
+                flake.style.left = `${Math.random() * 100}vw`;
+                flake.style.animation = `fall ${5 + Math.random() * 10}s linear infinite`;
+                flake.style.animationDelay = `${Math.random() * 5}s`;
+                flake.style.fontSize = `${10 + Math.random() * 20}px`;
+                flake.style.opacity = `${0.3 + Math.random() * 0.7}`;
+                
+                document.body.appendChild(flake);
+                snowflakes.push(flake);
+            }
+        }
+        
+        // 3. 控制功能
+        let rotationSpeed = 15;
+        const music = document.getElementById('bgMusic');
+        const snowControl = document.getElementById('snowControl');
+        let currentSnowCount = 50; // 初始雪花数量
+        
+        // 加速/减速旋转（基于[citation:1]中控制旋转速度的思路）
+        document.getElementById('speedUp').onclick = () => {
+            rotationSpeed = Math.max(2, rotationSpeed - 3);
+            tree.style.animationDuration = `${rotationSpeed}s`;
+        };
+        document.getElementById('speedDown').onclick = () => {
+            rotationSpeed = Math.min(60, rotationSpeed + 3);
+            tree.style.animationDuration = `${rotationSpeed}s`;
+        };
+        
+        // 音乐控制
+        document.getElementById('musicToggle').onclick = () => {
+            if(music.paused) {
+                music.play().catch(e => console.log("自动播放被阻止，请手动点击播放"));
+            } else {
+                music.pause();
+            }
+        };
+        
+        // 雪花控制
+        snowControl.onchange = function() {
+            if(this.value === 'more') currentSnowCount = Math.min(200, currentSnowCount + 30);
+            else if(this.value === 'less') currentSnowCount = Math.max(0, currentSnowCount - 30);
+            else if(this.value === 'none') currentSnowCount = 0;
+            
+            createSnowflakes(currentSnowCount);
+            // 重置选择框
+            setTimeout(() => snowControl.selectedIndex = 0, 500);
+        };
+        
+        // 4. 初始化
+        window.onload = function() {
+            createLights();
+            createSnowflakes(currentSnowCount);
+            
+            // 尝试自动播放音乐（用户交互后）
+            setTimeout(() => {
+                music.volume = 0.3;
+            }, 1000);
+        };
+        
+        // 5. 响应窗口大小变化
+        window.onresize = function() {
+            // 重新创建彩灯以适应新尺寸
+            document.querySelectorAll('.light').forEach(light => light.remove());
+            createLights();
+        };
+    </script>
+</body>
+</html>
